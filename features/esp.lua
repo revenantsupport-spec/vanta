@@ -1,12 +1,309 @@
 --[[
- .____                  ________ ___.    _____                           __                
- |    |    __ _______   \_____  \\_ |___/ ____\_ __  ______ ____ _____ _/  |_  ___________ 
- |    |   |  |  \__  \   /   |   \| __ \   __\  |  \/  ___// ___\\__  \\   __\/  _ \_  __ \
- |    |___|  |  // __ \_/    |    \ \_\ \  | |  |  /\___ \\  \___ / __ \|  | (  <_> )  | \/
- |_______ \____/(____  /\_______  /___  /__| |____//____  >\___  >____  /__|  \____/|__|   
-         \/          \/         \/    \/                \/     \/     \/                   
-          \_Welcome to LuaObfuscator.com   (Alpha 0.10.9) ~  Much Love, Ferib 
+  features/esp.lua
+  Player & NPC ESP, skeleton, tracers, bounding box projection, nearestCopDistance
+]]
+return function(ctx)
+  local settings        = ctx.settings
+  local Players         = ctx.Players
+  local LocalPlayer     = ctx.LocalPlayer
+  local COLORS          = ctx.COLORS
+  local registerCleanup = ctx.registerCleanup
 
-]]--
+  ctx.objects     = {}
+  ctx.npcCache    = {}
+  ctx.lastNpcScan = 0
 
-return function(v0) local v1=v0.settings;local v2=v0.Players;local v3=v0.LocalPlayer;local v4=v0.COLORS;local v5=v0.registerCleanup;v0.objects={};v0.npcCache={};v0.lastNpcScan=0;v0.SKELETON_R15={{"Head","UpperTorso"},{"UpperTorso","LowerTorso"},{"UpperTorso","LeftUpperArm"},{"LeftUpperArm","LeftLowerArm"},{"LeftLowerArm","LeftHand"},{"UpperTorso","RightUpperArm"},{"RightUpperArm","RightLowerArm"},{"RightLowerArm","RightHand"},{"LowerTorso","LeftUpperLeg"},{"LeftUpperLeg","LeftLowerLeg"},{"LeftLowerLeg","LeftFoot"},{"LowerTorso","RightUpperLeg"},{"RightUpperLeg","RightLowerLeg"},{"RightLowerLeg","RightFoot"}};v0.SKELETON_R6={{"Head","Torso"},{"Torso","Left Arm"},{"Torso","Right Arm"},{"Torso","Left Leg"},{"Torso","Right Leg"}};v0.destroyEntry=function(v20) local v21=v0.objects[v20];if  not v21 then return;end v0.objects[v20]=nil;for v52,v53 in ipairs({v21.name,v21.tracer}) do pcall(function() v53:Remove();end);end if v21.skel then for v89,v90 in ipairs(v21.skel) do pcall(function() v90:Remove();end);end end end;v0.clearGroup=function(v23) for v54,v55 in pairs(v0.objects) do if ( not v23 or (v55.group==v23)) then v0.destroyEntry(v54);end end end;local function v13(v24) for v56,v57 in ipairs(v2:GetPlayers()) do if (v57.Character==v24) then return true;end end return false;end v0.scanNpcs=function() local v25={};local function v26(v58) if (v58:IsA("Model") and  not v13(v58)) then local v91=v58:FindFirstChildOfClass("Humanoid");if (v91 and (v91.Health>0) and v58:FindFirstChild("HumanoidRootPart")) then v25[v58]=true;end end end for v59,v60 in ipairs(workspace:GetChildren()) do if v60:IsA("Model") then v26(v60);end end local v27=workspace:FindFirstChild("RRNpcs");if v27 then for v92,v93 in ipairs(v27:GetChildren()) do if v93:IsA("Model") then v26(v93);end end end v0.npcCache=v25;end;v0.nearestCopDistance=function() local v29=v3.Character;local v30=v29 and v29:FindFirstChild("HumanoidRootPart") ;if  not v30 then return nil;end local v31=nil;for v61,v62 in ipairs(v2:GetPlayers()) do if ((v62~=v3) and (v62:GetAttribute("RRRole")=="Police")) then local v94=v62.Character and v62.Character:FindFirstChild("HumanoidRootPart") ;if v94 then local v121=(v94.Position-v30.Position).Magnitude;if ( not v31 or (v121<v31)) then v31=v121;end end end end return v31;end;v0.ensureEntry=function(v32,v33) local v34=v0.objects[v32];if (v34 and (v34.group~=v33)) then v0.destroyEntry(v32);v34=nil;end if  not v34 then v34={group=v33,skel={},name=Drawing.new("Text"),tracer=Drawing.new("Line")};v34.name.Color=v4[v33] or v4.unknown ;v34.name.Size=14;v34.name.Center=true;v34.name.Outline=true;v34.name.Visible=false;v34.tracer.Color=v4.tracer;v34.tracer.Thickness=1;v34.tracer.Visible=false;v0.objects[v32]=v34;end return v34;end;v0.hideEntry=function(v35) v35.name.Visible=false;v35.tracer.Visible=false;if v35.skel then for v95,v96 in ipairs(v35.skel) do v96.Visible=false;end end end;v0.renderSkeleton=function(v38,v39,v40,v41,v42) if  not v1.skeleton then for v98,v99 in ipairs(v38.skel) do v99.Visible=false;end return;end local v43=v39:FindFirstChild("HumanoidRootPart");if (v43 and v42 and ((v43.Position-v42).Magnitude>(v1.skeletonRange or 250))) then for v101,v102 in ipairs(v38.skel) do v102.Visible=false;end return;end local v44=(v39:FindFirstChild("UpperTorso") and v0.SKELETON_R15) or v0.SKELETON_R6 ;for v63,v64 in ipairs(v44) do local v65=v38.skel[v63];if  not v65 then v65=Drawing.new("Line");v65.Thickness=1;v65.Visible=false;v38.skel[v63]=v65;end local v66=v39:FindFirstChild(v64[1]);local v67=v39:FindFirstChild(v64[2]);if (v66 and v67 and v66:IsA("BasePart") and v67:IsA("BasePart")) then local v107=v40:WorldToViewportPoint(v66.Position);local v108=v40:WorldToViewportPoint(v67.Position);if ((v107.Z>0) and (v108.Z>0)) then v65.From=Vector2.new(v107.X,v107.Y);v65.To=Vector2.new(v108.X,v108.Y);v65.Color=v41;v65.Visible=true;else v65.Visible=false;end else v65.Visible=false;end end for v68= #v44 + 1 , #v38.skel do v38.skel[v68].Visible=false;end end;v0.renderTargets=function(v45,v46) local v47={};if (v1.players or v1.chams) then for v110,v111 in ipairs(v2:GetPlayers()) do if (v111~=v3) then local v127=v111.Character;if (v127 and v127:FindFirstChild("HumanoidRootPart")) then local v135=v127:FindFirstChildOfClass("Humanoid");if (v135 and (v135.Health>0)) then v47[v127]={group="player",label=v111.Name,role=v111:GetAttribute("RRRole") or "" };end end end end end if v1.npcs then for v112 in pairs(v0.npcCache) do if v112.Parent then local v128=v112:FindFirstChildOfClass("Humanoid");if (v128 and (v128.Health>0) and v112:FindFirstChild("HumanoidRootPart")) then v47[v112]={group="npc",label=v112.Name};end end end end local v48={};for v70,v71 in pairs(v47) do if (((v71.group=="player") and v1.players) or ((v71.group=="npc") and v1.npcs)) then v48[v70]=v71;end end for v72 in pairs(v0.objects) do if  not v48[v72] then v0.destroyEntry(v72);end end if v0.updateChams then v0.updateChams(v45,v47);end local v49=Vector2.new(v45.ViewportSize.X/2 ,v45.ViewportSize.Y);local v50=v45.CFrame.Position;for v73,v74 in pairs(v48) do local v75=v0.ensureEntry(v73,v74.group);local v76;if v1.rainbowEsp then local v114=0;for v118,v119 in ipairs(v2:GetPlayers()) do if (v119.Character==v73) then v114=v118;break;end end v76=v0.rainbowColor(os.clock(),v114 * 0.11 );elseif (v74.group=="player") then v76=v0.roleColor(v74.role);else v76=v4.npc;end if (v75.lastColor~=v76) then v75.lastColor=v76;v75.name.Color=v76;end local v77=v73:FindFirstChild("HumanoidRootPart");local v78=v73:FindFirstChildOfClass("Humanoid");if (v77 and v78 and (v78.Health>0)) then local v117=v45:WorldToViewportPoint(v77.Position);if (v117.Z>0) then local v130={};if v1.showName then table.insert(v130,v74.label);end if (v1.showRole and (v74.group=="player") and (v74.role~="")) then table.insert(v130,"["   .. v74.role   .. "]" );end if v1.showHealth then table.insert(v130,"["   .. math.floor(v78.Health)   .. "]" );end if (v1.showDist and v46) then table.insert(v130,math.floor((v77.Position-v46.Position).Magnitude)   .. "m" );end if ( #v130>0) then local v137=v73:FindFirstChild("Head");local v138=(v137 and v137:IsA("BasePart") and (v137.Position + Vector3.new(0,1.2,0))) or (v77.Position + Vector3.new(0,3,0)) ;local v139=v45:WorldToViewportPoint(v138);if (v139.Z>0) then v75.name.Text=table.concat(v130," ");v75.name.Position=Vector2.new(v139.X,v139.Y-10 );v75.name.Visible=true;else v75.name.Visible=false;end else v75.name.Visible=false;end v75.tracer.From=v49;v75.tracer.To=Vector2.new(v117.X,v117.Y);v75.tracer.Visible=v1.tracers;v0.renderSkeleton(v75,v73,v45,v76,v50);else v0.hideEntry(v75);end else v0.destroyEntry(v73);end end end;v5(function() v0.clearGroup(nil);v0.npcCache={};end);end;
+  ctx.SKELETON_R15 = {
+    { "Head", "UpperTorso" },
+    { "UpperTorso", "LowerTorso" },
+    { "UpperTorso", "LeftUpperArm" },
+    { "LeftUpperArm", "LeftLowerArm" },
+    { "LeftLowerArm", "LeftHand" },
+    { "UpperTorso", "RightUpperArm" },
+    { "RightUpperArm", "RightLowerArm" },
+    { "RightLowerArm", "RightHand" },
+    { "LowerTorso", "LeftUpperLeg" },
+    { "LeftUpperLeg", "LeftLowerLeg" },
+    { "LeftLowerLeg", "LeftFoot" },
+    { "LowerTorso", "RightUpperLeg" },
+    { "RightUpperLeg", "RightLowerLeg" },
+    { "RightLowerLeg", "RightFoot" },
+  }
+  ctx.SKELETON_R6 = {
+    { "Head", "Torso" },
+    { "Torso", "Left Arm" },
+    { "Torso", "Right Arm" },
+    { "Torso", "Left Leg" },
+    { "Torso", "Right Leg" },
+  }
+
+  function ctx.destroyEntry(char)
+    local e = ctx.objects[char]
+    if not e then return end
+    ctx.objects[char] = nil
+    for _, drawing in ipairs({ e.name, e.tracer }) do
+      pcall(function() drawing:Remove() end)
+    end
+    if e.skel then
+      for _, line in ipairs(e.skel) do
+        pcall(function() line:Remove() end)
+      end
+    end
+  end
+
+  function ctx.clearGroup(group)
+    for char, e in pairs(ctx.objects) do
+      if not group or e.group == group then
+        ctx.destroyEntry(char)
+      end
+    end
+  end
+
+  local function isPlayerCharacter(model)
+    for _, plr in ipairs(Players:GetPlayers()) do
+      if plr.Character == model then return true end
+    end
+    return false
+  end
+
+  function ctx.scanNpcs()
+    local found = {}
+    local function consider(model)
+      if model:IsA("Model") and not isPlayerCharacter(model) then
+        local hum = model:FindFirstChildOfClass("Humanoid")
+        if hum and hum.Health > 0 and model:FindFirstChild("HumanoidRootPart") then
+          found[model] = true
+        end
+      end
+    end
+    for _, child in ipairs(workspace:GetChildren()) do
+      if child:IsA("Model") then consider(child) end
+    end
+    local folder = workspace:FindFirstChild("RRNpcs")
+    if folder then
+      for _, child in ipairs(folder:GetChildren()) do
+        if child:IsA("Model") then consider(child) end
+      end
+    end
+    ctx.npcCache = found
+  end
+
+  function ctx.nearestCopDistance()
+    local char = LocalPlayer.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return nil end
+    local best = nil
+    for _, plr in ipairs(Players:GetPlayers()) do
+      if plr ~= LocalPlayer and plr:GetAttribute("RRRole") == "Police" then
+        local croot = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+        if croot then
+          local d = (croot.Position - root.Position).Magnitude
+          if not best or d < best then best = d end
+        end
+      end
+    end
+    return best
+  end
+
+  function ctx.ensureEntry(char, group)
+    local e = ctx.objects[char]
+    if e and e.group ~= group then
+      ctx.destroyEntry(char)
+      e = nil
+    end
+    if not e then
+      e = {
+        group  = group,
+        skel   = {},
+        name   = Drawing.new("Text"),
+        tracer = Drawing.new("Line"),
+      }
+      e.name.Color       = COLORS[group] or COLORS.unknown
+      e.name.Size        = 14
+      e.name.Center      = true
+      e.name.Outline     = true
+      e.name.Visible     = false
+      e.tracer.Color     = COLORS.tracer
+      e.tracer.Thickness = 1
+      e.tracer.Visible   = false
+      ctx.objects[char] = e
+    end
+    return e
+  end
+
+  function ctx.hideEntry(e)
+    e.name.Visible   = false
+    e.tracer.Visible = false
+    if e.skel then
+      for _, line in ipairs(e.skel) do
+        line.Visible = false
+      end
+    end
+  end
+
+  function ctx.renderSkeleton(e, char, cam, color, camPos)
+    if not settings.skeleton then
+      for _, line in ipairs(e.skel) do
+        line.Visible = false
+      end
+      return
+    end
+    local root = char:FindFirstChild("HumanoidRootPart")
+    if root and camPos and (root.Position - camPos).Magnitude > (settings.skeletonRange or 250) then
+      for _, line in ipairs(e.skel) do
+        line.Visible = false
+      end
+      return
+    end
+    local links = char:FindFirstChild("UpperTorso") and ctx.SKELETON_R15 or ctx.SKELETON_R6
+    for i, link in ipairs(links) do
+      local line = e.skel[i]
+      if not line then
+        line = Drawing.new("Line")
+        line.Thickness = 1
+        line.Visible = false
+        e.skel[i] = line
+      end
+      local a = char:FindFirstChild(link[1])
+      local b = char:FindFirstChild(link[2])
+      if a and b and a:IsA("BasePart") and b:IsA("BasePart") then
+        local spa = cam:WorldToViewportPoint(a.Position)
+        local spb = cam:WorldToViewportPoint(b.Position)
+        if spa.Z > 0 and spb.Z > 0 then
+          line.From    = Vector2.new(spa.X, spa.Y)
+          line.To      = Vector2.new(spb.X, spb.Y)
+          line.Color   = color
+          line.Visible = true
+        else
+          line.Visible = false
+        end
+      else
+        line.Visible = false
+      end
+    end
+    for i = #links + 1, #e.skel do
+      e.skel[i].Visible = false
+    end
+  end
+
+  function ctx.renderTargets(cam, localRoot)
+    local targets = {}
+    if settings.players or settings.chams then
+      for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer then
+          local char = plr.Character
+          if char and char:FindFirstChild("HumanoidRootPart") then
+            local hum = char:FindFirstChildOfClass("Humanoid")
+            if hum and hum.Health > 0 then
+              targets[char] = {
+                group = "player",
+                label = plr.Name,
+                role  = plr:GetAttribute("RRRole") or "",
+              }
+            end
+          end
+        end
+      end
+    end
+    if settings.npcs then
+      for model in pairs(ctx.npcCache) do
+        if model.Parent then
+          local hum = model:FindFirstChildOfClass("Humanoid")
+          if hum and hum.Health > 0 and model:FindFirstChild("HumanoidRootPart") then
+            targets[model] = { group = "npc", label = model.Name }
+          end
+        end
+      end
+    end
+
+    -- Only render 2D ESP entries for enabled groups
+    local espTargets = {}
+    for char, info in pairs(targets) do
+      if (info.group == "player" and settings.players) or (info.group == "npc" and settings.npcs) then
+        espTargets[char] = info
+      end
+    end
+
+    for char in pairs(ctx.objects) do
+      if not espTargets[char] then
+        ctx.destroyEntry(char)
+      end
+    end
+
+    if ctx.updateChams then
+      ctx.updateChams(cam, targets)
+    end
+
+    local bottom = Vector2.new(cam.ViewportSize.X / 2, cam.ViewportSize.Y)
+    local camPos = cam.CFrame.Position
+    for char, info in pairs(espTargets) do
+      local e = ctx.ensureEntry(char, info.group)
+      local rc
+      if settings.rainbowEsp then
+        local idx = 0
+        for i, plr in ipairs(Players:GetPlayers()) do
+          if plr.Character == char then idx = i break end
+        end
+        rc = ctx.rainbowColor(os.clock(), idx * 0.11)
+      elseif info.group == "player" then
+        rc = ctx.roleColor(info.role)
+      else
+        rc = COLORS.npc
+      end
+      if e.lastColor ~= rc then
+        e.lastColor  = rc
+        e.name.Color = rc
+      end
+
+      local root = char:FindFirstChild("HumanoidRootPart")
+      local hum = char:FindFirstChildOfClass("Humanoid")
+      if root and hum and hum.Health > 0 then
+        local rootSp = cam:WorldToViewportPoint(root.Position)
+        if rootSp.Z > 0 then
+          local parts = {}
+          if settings.showName then table.insert(parts, info.label) end
+          if settings.showRole and info.group == "player" and info.role ~= "" then
+            table.insert(parts, "[" .. info.role .. "]")
+          end
+          if settings.showHealth then
+            table.insert(parts, "[" .. math.floor(hum.Health) .. "]")
+          end
+          if settings.showDist and localRoot then
+            table.insert(parts, math.floor((root.Position - localRoot.Position).Magnitude) .. "m")
+          end
+          if #parts > 0 then
+            local head = char:FindFirstChild("Head")
+            local topPos = (head and head:IsA("BasePart"))
+              and (head.Position + Vector3.new(0, 1.2, 0))
+              or (root.Position + Vector3.new(0, 3, 0))
+            local nameSp = cam:WorldToViewportPoint(topPos)
+            if nameSp.Z > 0 then
+              e.name.Text     = table.concat(parts, " ")
+              e.name.Position = Vector2.new(nameSp.X, nameSp.Y - 10)
+              e.name.Visible  = true
+            else
+              e.name.Visible  = false
+            end
+          else
+            e.name.Visible = false
+          end
+
+          e.tracer.From    = bottom
+          e.tracer.To      = Vector2.new(rootSp.X, rootSp.Y)
+          e.tracer.Visible = settings.tracers
+
+          ctx.renderSkeleton(e, char, cam, rc, camPos)
+        else
+          ctx.hideEntry(e)
+        end
+      else
+        ctx.destroyEntry(char)
+      end
+    end
+  end
+
+  registerCleanup(function()
+    ctx.clearGroup(nil)
+    ctx.npcCache = {}
+  end)
+end
