@@ -1,12 +1,317 @@
 --[[
- .____                  ________ ___.    _____                           __                
- |    |    __ _______   \_____  \\_ |___/ ____\_ __  ______ ____ _____ _/  |_  ___________ 
- |    |   |  |  \__  \   /   |   \| __ \   __\  |  \/  ___// ___\\__  \\   __\/  _ \_  __ \
- |    |___|  |  // __ \_/    |    \ \_\ \  | |  |  /\___ \\  \___ / __ \|  | (  <_> )  | \/
- |_______ \____/(____  /\_______  /___  /__| |____//____  >\___  >____  /__|  \____/|__|   
-         \/          \/         \/    \/                \/     \/     \/                   
-          \_Welcome to LuaObfuscator.com   (Alpha 0.10.9) ~  Much Love, Ferib 
+  features/aimbot.lua
+  FOV circles, silent aim, RMB aim, true silent aim, findAimTarget, aimStep
+]]
+return function(ctx)
+  local settings             = ctx.settings
+  local Players              = ctx.Players
+  local LocalPlayer          = ctx.LocalPlayer
+  local RunService           = ctx.RunService
+  local COLORS               = ctx.COLORS
+  local FILTER_TYPE          = ctx.FILTER_TYPE
+  local VIS_MIN_TRANSPARENCY = ctx.VIS_MIN_TRANSPARENCY
+  local VIS_MIN_HIT_DISTANCE = ctx.VIS_MIN_HIT_DISTANCE
+  local registerCleanup      = ctx.registerCleanup
 
-]]--
+  ctx.fovCircle = Drawing.new("Circle")
+  ctx.fovCircle.Thickness = 1
+  ctx.fovCircle.Color     = COLORS.tracer
+  ctx.fovCircle.Filled    = false
+  ctx.fovCircle.NumSides  = 60
+  ctx.fovCircle.Visible   = false
 
-return function(v0) local v1=v0.settings;local v2=v0.Players;local v3=v0.LocalPlayer;local v4=v0.RunService;local v5=v0.COLORS;local v6=v0.FILTER_TYPE;local v7=v0.VIS_MIN_TRANSPARENCY;local v8=v0.VIS_MIN_HIT_DISTANCE;local v9=v0.registerCleanup;v0.fovCircle=Drawing.new("Circle");v0.fovCircle.Thickness=1;v0.fovCircle.Color=v5.tracer;v0.fovCircle.Filled=false;v0.fovCircle.NumSides=108 -48 ;v0.fovCircle.Visible=false;v0.silentFovCircle=Drawing.new("Circle");v0.silentFovCircle.Thickness=1;v0.silentFovCircle.Color=Color3.fromRGB(0 + 0 ,1197 -(915 + 82) ,722 -467 );v0.silentFovCircle.Filled=false;v0.silentFovCircle.NumSides=35 + 25 ;v0.silentFovCircle.Visible=false;v0.rmbFovCircle=Drawing.new("Circle");v0.rmbFovCircle.Thickness=1;v0.rmbFovCircle.Color=Color3.fromRGB(335 -80 ,170,1187 -(1069 + 118) );v0.rmbFovCircle.Filled=false;v0.rmbFovCircle.NumSides=60;v0.rmbFovCircle.Visible=false;v0.silentLine=Drawing.new("Line");v0.silentLine.Thickness=4 -2 ;v0.silentLine.Color=Color3.fromRGB(557 -302 ,13 + 57 ,124 -54 );v0.silentLine.Visible=false;v0.silentText=Drawing.new("Text");v0.silentText.Size=16 + 0 ;v0.silentText.Center=true;v0.silentText.Outline=true;v0.silentText.Color=Color3.fromRGB(1046 -(368 + 423) ,282 -192 ,108 -(10 + 8) );v0.silentText.Visible=false;v0.aiming=false;v0.aimRuns=0;v0.lastAimDot=0 -0 ;v0.lastTargetName=nil;v0.inputConnections={};v0.silentHeld=false;v0.silentRmbHeld=false;v0.trueFireHeld=false;v0.lastTrueShot=0;v0.vehicleModelOf=function(v54) local v55=442 -(416 + 26) ;local v56;local v57;local v58;while true do if (v55==(6 -4)) then v58=v57:FindFirstAncestorOfClass("Model");if v58 then return v58;end v55=3;end if (v55==(0 + 0)) then if  not v54 then return nil;end v56=v54:FindFirstChildOfClass("Humanoid");v55=1 -0 ;end if (v55==(441 -(145 + 293))) then return v57:FindFirstAncestorWhichIsA("Model");end if (v55==1) then v57=v56 and v56.SeatPart ;if  not v57 then return nil;end v55=432 -(44 + 386) ;end end end;v0.findAimTarget=function(v59,v60,v61,v62,v63,v64) if  not v59 then return nil,nil;end local v65=Vector2.new(v59.ViewportSize.X/2 ,v59.ViewportSize.Y/2 );local v66,v67=nil,nil;local v68,v69=v61 or v1.aimfov ,math.huge;local v70=v63 or v1.aimRange ;local v71=v59.CFrame.Position;local v72=RaycastParams.new();v72.FilterType=v6;v72.IgnoreWater=true;local v75=v0.vehicleModelOf(v3.Character);local function v76(v117,v118) local v119={v117};if v3.Character then table.insert(v119,v3.Character);end local v120=v0.vehicleModelOf(v117);if v120 then table.insert(v119,v120);end if v75 then table.insert(v119,v75);end v72.FilterDescendantsInstances=v119;local v122={};local v123=v117:FindFirstChild("Head");if (v123 and v123:IsA("BasePart")) then table.insert(v122,v123.Position);end local v124=v117:FindFirstChild("UpperTorso") or v117:FindFirstChild("Torso") ;if (v124 and v124:IsA("BasePart")) then table.insert(v122,v124.Position);end local v125=v117:FindFirstChild("HumanoidRootPart");if (v125 and v125:IsA("BasePart")) then table.insert(v122,v125.Position);end if v118 then table.insert(v122,v118);end for v141,v142 in ipairs(v122) do local v143=0 + 0 ;local v144;while true do if (v143==(0 + 0)) then v144=workspace:Raycast(v71,v142-v71 ,v72);if  not v144 then return true;end v143=773 -(201 + 571) ;end if (v143==(1140 -(116 + 1022))) then if (v120 and v144.Instance:IsDescendantOf(v120)) then return true;end break;end if (v143==1) then if (v144.Distance<v8) then return true;end if (v144.Instance.Transparency>=v7) then return true;end v143=8 -6 ;end end end return false;end local function v77(v126) if  not v126 then return;end local v127=v126:FindFirstChildOfClass("Humanoid");if ( not v127 or (v127.Health<=(0 + 0))) then return;end local v128=v62 or v1.aimhitbox ;local v129;if (v128=="Head") then v129=v126:FindFirstChild("Head");else v129=v126:FindFirstChild("UpperTorso") or v126:FindFirstChild("Torso") ;end v129=v129 or v126:FindFirstChild("HumanoidRootPart") ;if  not v129 then return;end local v130=v3.Character and v3.Character:FindFirstChild("HumanoidRootPart") ;local v131=(v130 and v130.Position) or v71 ;if ((v70>(0 -0)) and ((v129.Position-v131).Magnitude>v70)) then return;end local v132=v59:WorldToViewportPoint(v129.Position);if (v132.Z<=(0 -0)) then return;end local v133=(Vector2.new(v132.X,v132.Y) -v65).Magnitude;if (v133>=v68) then return;end if ((v64 or (v1.aimWallCheck and  not v60)) and  not v76(v126,v129.Position)) then return;end local v134=(v129.Position-v71).Magnitude;if ((v133<v68) or ((v133==v68) and (v134<v69))) then v68=v133;v69=v134;v66=v129.Position;v67=v126;end end for v135,v136 in ipairs(v2:GetPlayers()) do if (v136~=v3) then v77(v136.Character);end end return v66,v67;end;v0.sendTrueSilentShot=function(v78,v79) if  not v79 then return false;end local v80=os.clock();if ((v80-v0.lastTrueShot)<(859.095 -(814 + 45))) then return false;end local v81;if (v1.silentHitbox=="Head") then v81=v79:FindFirstChild("Head");else v81=v79:FindFirstChild("UpperTorso") or v79:FindFirstChild("Torso") ;end v81=v81 or v79:FindFirstChild("HumanoidRootPart") ;if  not v81 then return false;end local v82=game:GetService("ReplicatedStorage"):FindFirstChild("RobRushWeapons");local v83=v82 and v82:FindFirstChild("Combat") ;local v84=v3.Character;local v85=v84 and (v84:FindFirstChild("Head") or v84:FindFirstChild("HumanoidRootPart")) ;if  not (v83 and v85) then return false;end v0.lastTrueShot=v80;local v87=v85.Position;local v88=pcall(function() v83:FireServer("shoot",v87,v81.Position,v81);end);return v88;end;v0.aimSilentNow=function(v89,v90,v91,v92) local v93=workspace.CurrentCamera;if  not v93 then return;end if  not v89 then v89,v90=v0.findAimTarget(v93,v1.silentIgnoreWalls,v92 or v1.silentFov ,v1.silentHitbox,v91 or v1.silentRange );end if  not v89 then return;end v0.aimRuns=v0.aimRuns + (2 -1) ;v0.lastTargetName=(v90 and v90.Name) or nil ;v93.CFrame=CFrame.lookAt(v93.CFrame.Position,v89);v0.lastAimDot=v93.CFrame.LookVector:Dot((v89-v93.CFrame.Position).Unit);end;v0.renderFovCircles=function(v98) local v99=0 + 0 ;while true do if (v99==3) then v0.silentFovCircle.Visible=v1.silentAim;v0.rmbFovCircle.Position=v98;v99=4;end if (v99==(1 + 0)) then v0.fovCircle.Radius=v1.aimfov;v0.fovCircle.Visible=v1.aimbot;v99=887 -(261 + 624) ;end if (v99==(0 -0)) then if v1.rainbowEsp then v0.fovCircle.Color=v0.rainbowColor(os.clock(),1080 -(1020 + 60) );v0.silentFovCircle.Color=v0.rainbowColor(os.clock(),1423.33 -(630 + 793) );v0.rmbFovCircle.Color=v0.rainbowColor(os.clock(),0.66);else local v172=0 -0 ;while true do if ((4 -3)==v172) then v0.rmbFovCircle.Color=Color3.fromRGB(101 + 154 ,170,0 -0 );break;end if ((1747 -(760 + 987))==v172) then v0.fovCircle.Color=Color3.fromRGB(2168 -(1789 + 124) ,1021 -(745 + 21) ,255);v0.silentFovCircle.Color=Color3.fromRGB(0 + 0 ,200,255);v172=2 -1 ;end end end v0.fovCircle.Position=v98;v99=1;end if (v99==2) then v0.silentFovCircle.Position=v98;v0.silentFovCircle.Radius=v1.silentFov;v99=11 -8 ;end if (v99==(1 + 3)) then v0.rmbFovCircle.Radius=v1.rmbFov;v0.rmbFovCircle.Visible=v1.silentRmb or v0.silentRmbHeld ;break;end end end;v0.aimStep=function(v100) local v101=workspace.CurrentCamera;if  not v101 then return;end if (math.abs(v101.FieldOfView-v1.cameraFov )>(0.05 + 0)) then v101.FieldOfView=v1.cameraFov;end local v102=v3.Character;local v103=v102 and v102:FindFirstChildOfClass("Humanoid") ;if v0.resetDoubleJump then v0.resetDoubleJump(v103);end if v0.spinStep then v0.spinStep(v100,v102,v103);end local v104,v105;if (v1.silentAim and v1.trueSilentAim) then v104,v105=v0.findAimTarget(v101,v1.silentIgnoreWalls,v1.silentFov,v1.silentHitbox,v1.silentRange);end if (v1.silentAim and v1.silentTargetShow) then local v147=1055 -(87 + 968) ;local v148;local v149;local v150;while true do if (v147==(4 -3)) then if v148 then local v173=0;local v174;local v175;local v176;while true do if (v173==1) then v176=v101:WorldToViewportPoint(v148);if (v176.Z>(0 + 0)) then local v188=0 -0 ;while true do if (v188==0) then v0.silentLine.From=v150;v0.silentLine.To=Vector2.new(v176.X,v176.Y);v188=1;end if (v188==1) then v0.silentLine.Visible=true;break;end end else v0.silentLine.Visible=false;end v173=1415 -(447 + 966) ;end if ((0 -0)==v173) then v174=v3.Character and v3.Character:FindFirstChild("HumanoidRootPart") ;v175=(v174 and math.floor((v148-v174.Position).Magnitude)) or (1817 -(1703 + 114)) ;v173=1;end if (v173==(703 -(376 + 325))) then v0.silentText.Position=Vector2.new(v150.X,(v150.Y-v1.silentFov) -(29 -11) );v0.silentText.Text=("SILENT: %s  %dm"):format((v149 and v149.Name) or "?" ,v175);v173=3;end if (v173==(8 -5)) then v0.silentText.Visible=true;break;end end else local v177=0;while true do if (v177==(1 + 0)) then v0.silentText.Text="SILENT: no target";v0.silentText.Visible=true;break;end if ((0 -0)==v177) then v0.silentLine.Visible=false;v0.silentText.Position=Vector2.new(v150.X,(v150.Y-v1.silentFov) -(32 -(9 + 5)) );v177=377 -(85 + 291) ;end end end break;end if (v147==(1265 -(243 + 1022))) then v148,v149=v0.findAimTarget(v101,v1.silentIgnoreWalls,v1.silentFov,v1.silentHitbox,v1.silentRange);v150=Vector2.new(v101.ViewportSize.X/(7 -5) ,v101.ViewportSize.Y/(2 + 0) );v147=1181 -(1123 + 57) ;end end else v0.silentLine.Visible=false;v0.silentText.Visible=false;end if (v1.silentAim and v1.trueSilentAim) then if (v0.trueFireHeld and v104) then v0.sendTrueSilentShot(v104,v105);end end if (v0.silentHeld and (v1.silentAim or v0.silentRmbHeld)) then if v0.silentRmbHeld then v0.aimSilentNow(nil,nil,v1.rmbAimRange,v1.rmbFov);else v0.aimSilentNow(nil,nil,v1.silentRange);end return;end if  not (v1.aimbot and v0.aiming) then return;end local v106,v107=v0.findAimTarget(v101);if  not v106 then return;end v0.aimRuns=v0.aimRuns + 1 + 0 ;v0.lastTargetName=(v107 and v107.Name) or nil ;local v110=v101.CFrame.Position;local v111=math.clamp((255 -(163 + 91)) -(v1.aimsmooth/12) ,1930.05 -(1869 + 61) ,1);local v112=(v106-v110).Unit;local v113=v101.CFrame.LookVector:Lerp(v112,v111);v101.CFrame=CFrame.lookAt(v110,v110 + v113 );v0.lastAimDot=v101.CFrame.LookVector:Dot((v106-v101.CFrame.Position).Unit);end;v9(function() pcall(function() v4:UnbindFromRenderStep("SimpleESP_Aim");end);for v137,v138 in ipairs(v0.inputConnections) do pcall(function() v138:Disconnect();end);end v0.inputConnections={};for v139,v140 in ipairs({v0.fovCircle,v0.silentFovCircle,v0.rmbFovCircle,v0.silentLine,v0.silentText}) do if v140 then pcall(function() v140.Visible=false;v140:Remove();end);end end end);end;
+  ctx.silentFovCircle = Drawing.new("Circle")
+  ctx.silentFovCircle.Thickness = 1
+  ctx.silentFovCircle.Color     = Color3.fromRGB(0, 200, 255)
+  ctx.silentFovCircle.Filled    = false
+  ctx.silentFovCircle.NumSides  = 60
+  ctx.silentFovCircle.Visible   = false
+
+  ctx.rmbFovCircle = Drawing.new("Circle")
+  ctx.rmbFovCircle.Thickness = 1
+  ctx.rmbFovCircle.Color     = Color3.fromRGB(255, 170, 0)
+  ctx.rmbFovCircle.Filled    = false
+  ctx.rmbFovCircle.NumSides  = 60
+  ctx.rmbFovCircle.Visible   = false
+
+  ctx.silentLine = Drawing.new("Line")
+  ctx.silentLine.Thickness = 2
+  ctx.silentLine.Color     = Color3.fromRGB(255, 70, 70)
+  ctx.silentLine.Visible   = false
+
+  ctx.silentText = Drawing.new("Text")
+  ctx.silentText.Size    = 16
+  ctx.silentText.Center  = true
+  ctx.silentText.Outline = true
+  ctx.silentText.Color   = Color3.fromRGB(255, 90, 90)
+  ctx.silentText.Visible = false
+
+  ctx.aiming           = false
+  ctx.aimRuns          = 0
+  ctx.lastAimDot       = 0
+  ctx.lastTargetName   = nil
+  ctx.inputConnections = {}
+  ctx.silentHeld       = false
+  ctx.silentRmbHeld    = false
+  ctx.trueFireHeld     = false
+  ctx.lastTrueShot     = 0
+
+  function ctx.vehicleModelOf(char)
+    if not char then return nil end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    local seat = hum and hum.SeatPart
+    if not seat then return nil end
+    local model = seat:FindFirstAncestorOfClass("Model")
+    if model then return model end
+    return seat:FindFirstAncestorWhichIsA("Model")
+  end
+
+  function ctx.findAimTarget(cam, ignoreWalls, fovPx, hitbox, range, requireVisible)
+    if not cam then return nil, nil end
+    local center = Vector2.new(cam.ViewportSize.X / 2, cam.ViewportSize.Y / 2)
+    local bestPos, bestChar = nil, nil
+    local bestDist, bestCamDist = fovPx or settings.aimfov, math.huge
+    local rangeLimit = range or settings.aimRange
+    local cameraPos = cam.CFrame.Position
+    local params = RaycastParams.new()
+    params.FilterType = FILTER_TYPE
+    params.IgnoreWater = true
+    local localVehicle = ctx.vehicleModelOf(LocalPlayer.Character)
+
+    local function isVisible(char, targetPos)
+      local filters = { char }
+      if LocalPlayer.Character then table.insert(filters, LocalPlayer.Character) end
+      local carModel = ctx.vehicleModelOf(char)
+      if carModel then table.insert(filters, carModel) end
+      if localVehicle then table.insert(filters, localVehicle) end
+      params.FilterDescendantsInstances = filters
+
+      local points = {}
+      local head = char:FindFirstChild("Head")
+      if head and head:IsA("BasePart") then table.insert(points, head.Position) end
+      local torso = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
+      if torso and torso:IsA("BasePart") then table.insert(points, torso.Position) end
+      local root = char:FindFirstChild("HumanoidRootPart")
+      if root and root:IsA("BasePart") then table.insert(points, root.Position) end
+      if targetPos then table.insert(points, targetPos) end
+
+      for _, pt in ipairs(points) do
+        local hit = workspace:Raycast(cameraPos, pt - cameraPos, params)
+        if not hit then return true end
+        if hit.Distance < VIS_MIN_HIT_DISTANCE then return true end
+        if hit.Instance.Transparency >= VIS_MIN_TRANSPARENCY then return true end
+        if carModel and hit.Instance:IsDescendantOf(carModel) then return true end
+      end
+      return false
+    end
+
+    local function consider(char)
+      if not char then return end
+      local hum = char:FindFirstChildOfClass("Humanoid")
+      if not hum or hum.Health <= 0 then return end
+      local box = hitbox or settings.aimhitbox
+      local part
+      if box == "Head" then
+        part = char:FindFirstChild("Head")
+      else
+        part = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
+      end
+      part = part or char:FindFirstChild("HumanoidRootPart")
+      if not part then return end
+
+      local myRoot = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+      local myPos = myRoot and myRoot.Position or cameraPos
+      if rangeLimit > 0 and (part.Position - myPos).Magnitude > rangeLimit then return end
+
+      local sp = cam:WorldToViewportPoint(part.Position)
+      if sp.Z <= 0 then return end
+
+      local d = (Vector2.new(sp.X, sp.Y) - center).Magnitude
+      if d >= bestDist then return end
+      if (requireVisible or (settings.aimWallCheck and not ignoreWalls)) and not isVisible(char, part.Position) then
+        return
+      end
+
+      local camDist = (part.Position - cameraPos).Magnitude
+      if d < bestDist or (d == bestDist and camDist < bestCamDist) then
+        bestDist    = d
+        bestCamDist = camDist
+        bestPos     = part.Position
+        bestChar    = char
+      end
+    end
+
+    for _, plr in ipairs(Players:GetPlayers()) do
+      if plr ~= LocalPlayer then
+        consider(plr.Character)
+      end
+    end
+    return bestPos, bestChar
+  end
+
+  function ctx.sendTrueSilentShot(targetPos, targetChar)
+    if not targetChar then return false end
+    local now = os.clock()
+    if now - ctx.lastTrueShot < 0.095 then return false end
+
+    local part
+    if settings.silentHitbox == "Head" then
+      part = targetChar:FindFirstChild("Head")
+    else
+      part = targetChar:FindFirstChild("UpperTorso") or targetChar:FindFirstChild("Torso")
+    end
+    part = part or targetChar:FindFirstChild("HumanoidRootPart")
+    if not part then return false end
+
+    local weapons = game:GetService("ReplicatedStorage"):FindFirstChild("RobRushWeapons")
+    local combat = weapons and weapons:FindFirstChild("Combat")
+    local myChar = LocalPlayer.Character
+    local muzzle = myChar and (myChar:FindFirstChild("Head") or myChar:FindFirstChild("HumanoidRootPart"))
+    if not (combat and muzzle) then return false end
+
+    ctx.lastTrueShot = now
+    local origin = muzzle.Position
+    local ok = pcall(function()
+      combat:FireServer("shoot", origin, part.Position, part)
+    end)
+    return ok
+  end
+
+  function ctx.aimSilentNow(targetPos, targetChar, rangeOverride, fovOverride)
+    local cam = workspace.CurrentCamera
+    if not cam then return end
+    if not targetPos then
+      targetPos, targetChar = ctx.findAimTarget(
+        cam,
+        settings.silentIgnoreWalls,
+        fovOverride or settings.silentFov,
+        settings.silentHitbox,
+        rangeOverride or settings.silentRange
+      )
+    end
+    if not targetPos then return end
+    ctx.aimRuns = ctx.aimRuns + 1
+    ctx.lastTargetName = targetChar and targetChar.Name or nil
+    cam.CFrame = CFrame.lookAt(cam.CFrame.Position, targetPos)
+    ctx.lastAimDot = cam.CFrame.LookVector:Dot((targetPos - cam.CFrame.Position).Unit)
+  end
+
+  function ctx.renderFovCircles(center)
+    if settings.rainbowEsp then
+      ctx.fovCircle.Color       = ctx.rainbowColor(os.clock(), 0)
+      ctx.silentFovCircle.Color = ctx.rainbowColor(os.clock(), 0.33)
+      ctx.rmbFovCircle.Color    = ctx.rainbowColor(os.clock(), 0.66)
+    else
+      ctx.fovCircle.Color       = Color3.fromRGB(255, 255, 255)
+      ctx.silentFovCircle.Color = Color3.fromRGB(0, 200, 255)
+      ctx.rmbFovCircle.Color    = Color3.fromRGB(255, 170, 0)
+    end
+    ctx.fovCircle.Position       = center
+    ctx.fovCircle.Radius         = settings.aimfov
+    ctx.fovCircle.Visible        = settings.aimbot
+    ctx.silentFovCircle.Position = center
+    ctx.silentFovCircle.Radius   = settings.silentFov
+    ctx.silentFovCircle.Visible  = settings.silentAim
+    ctx.rmbFovCircle.Position    = center
+    ctx.rmbFovCircle.Radius      = settings.rmbFov
+    ctx.rmbFovCircle.Visible     = settings.silentRmb or ctx.silentRmbHeld
+  end
+
+  function ctx.aimStep(dt)
+    local cam = workspace.CurrentCamera
+    if not cam then return end
+    if math.abs(cam.FieldOfView - settings.cameraFov) > 0.05 then
+      cam.FieldOfView = settings.cameraFov
+    end
+
+    local myChar = LocalPlayer.Character
+    local myHum = myChar and myChar:FindFirstChildOfClass("Humanoid")
+    if ctx.resetDoubleJump then
+      ctx.resetDoubleJump(myHum)
+    end
+    if ctx.spinStep then
+      ctx.spinStep(dt, myChar, myHum)
+    end
+
+    local showPos, showChar
+    if settings.silentAim and settings.trueSilentAim then
+      showPos, showChar = ctx.findAimTarget(
+        cam, settings.silentIgnoreWalls, settings.silentFov, settings.silentHitbox, settings.silentRange
+      )
+    end
+
+    if settings.silentAim and settings.silentTargetShow then
+      local linePos, lineChar = ctx.findAimTarget(
+        cam, settings.silentIgnoreWalls, settings.silentFov, settings.silentHitbox, settings.silentRange
+      )
+      local center = Vector2.new(cam.ViewportSize.X / 2, cam.ViewportSize.Y / 2)
+      if linePos then
+        local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+        local dist = root and math.floor((linePos - root.Position).Magnitude) or 0
+        local sp = cam:WorldToViewportPoint(linePos)
+        if sp.Z > 0 then
+          ctx.silentLine.From    = center
+          ctx.silentLine.To      = Vector2.new(sp.X, sp.Y)
+          ctx.silentLine.Visible = true
+        else
+          ctx.silentLine.Visible = false
+        end
+        ctx.silentText.Position = Vector2.new(center.X, center.Y - settings.silentFov - 18)
+        ctx.silentText.Text     = ("SILENT: %s  %dm"):format(lineChar and lineChar.Name or "?", dist)
+        ctx.silentText.Visible  = true
+      else
+        ctx.silentLine.Visible  = false
+        ctx.silentText.Position = Vector2.new(center.X, center.Y - settings.silentFov - 18)
+        ctx.silentText.Text     = "SILENT: no target"
+        ctx.silentText.Visible  = true
+      end
+    else
+      ctx.silentLine.Visible = false
+      ctx.silentText.Visible = false
+    end
+
+    if settings.silentAim and settings.trueSilentAim then
+      if ctx.trueFireHeld and showPos then
+        ctx.sendTrueSilentShot(showPos, showChar)
+      end
+    end
+
+    if ctx.silentHeld and (settings.silentAim or ctx.silentRmbHeld) then
+      if ctx.silentRmbHeld then
+        ctx.aimSilentNow(nil, nil, settings.rmbAimRange, settings.rmbFov)
+      else
+        ctx.aimSilentNow(nil, nil, settings.silentRange)
+      end
+      return
+    end
+
+    if not (settings.aimbot and ctx.aiming) then return end
+    local targetPos, targetChar = ctx.findAimTarget(cam)
+    if not targetPos then return end
+
+    ctx.aimRuns = ctx.aimRuns + 1
+    ctx.lastTargetName = targetChar and targetChar.Name or nil
+    local camPos = cam.CFrame.Position
+    local alpha = math.clamp(1 - settings.aimsmooth / 12, 0.05, 1)
+    local dir = (targetPos - camPos).Unit
+    local newDir = cam.CFrame.LookVector:Lerp(dir, alpha)
+    cam.CFrame = CFrame.lookAt(camPos, camPos + newDir)
+    ctx.lastAimDot = cam.CFrame.LookVector:Dot((targetPos - cam.CFrame.Position).Unit)
+  end
+
+  registerCleanup(function()
+    pcall(function() RunService:UnbindFromRenderStep("SimpleESP_Aim") end)
+    for _, conn in ipairs(ctx.inputConnections) do
+      pcall(function() conn:Disconnect() end)
+    end
+    ctx.inputConnections = {}
+    for _, d in ipairs({ ctx.fovCircle, ctx.silentFovCircle, ctx.rmbFovCircle, ctx.silentLine, ctx.silentText }) do
+      if d then
+        pcall(function()
+          d.Visible = false
+          d:Remove()
+        end)
+      end
+    end
+  end)
+end
