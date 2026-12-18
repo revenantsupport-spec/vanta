@@ -324,7 +324,7 @@ return function(ctx)
           local hum = char and char:FindFirstChildOfClass("Humanoid")
           if root and hum and hum.Health > 0 then
             local sp = cam:WorldToViewportPoint(root.Position)
-            if sp.Z > 0 then
+            if sp.Z > 0 and (root.Position - cam.CFrame.Position).Magnitude <= settings.espRange then
               local d = (Vector2.new(sp.X, sp.Y) - center).Magnitude
               if d < bestPx then
                 bestPx = d
