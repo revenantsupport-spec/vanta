@@ -149,7 +149,7 @@ return function(ctx)
       return
     end
     local root = char:FindFirstChild("HumanoidRootPart")
-    if root and camPos and (root.Position - camPos).Magnitude > (settings.skeletonRange or 250) then
+    if root and camPos and (root.Position - camPos).Magnitude > settings.espRange then
       for _, line in ipairs(e.skel) do
         line.Visible = false
       end
@@ -257,7 +257,7 @@ return function(ctx)
 
       local root = char:FindFirstChild("HumanoidRootPart")
       local hum = char:FindFirstChildOfClass("Humanoid")
-      if root and hum and hum.Health > 0 then
+      if root and hum and hum.Health > 0 and (root.Position - camPos).Magnitude <= settings.espRange then
         local rootSp = cam:WorldToViewportPoint(root.Position)
         if rootSp.Z > 0 then
           local parts = {}
@@ -296,6 +296,8 @@ return function(ctx)
         else
           ctx.hideEntry(e)
         end
+      elseif root and hum and hum.Health > 0 then
+        ctx.hideEntry(e)
       else
         ctx.destroyEntry(char)
       end
