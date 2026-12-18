@@ -234,7 +234,7 @@ return function(ctx)
     end
 
     local showPos, showChar
-    if settings.silentAim and settings.trueSilentAim then
+    if settings.silentAim then
       showPos, showChar = ctx.findAimTarget(
         cam, settings.silentIgnoreWalls, settings.silentFov, settings.silentHitbox, settings.silentRange
       )
@@ -270,18 +270,14 @@ return function(ctx)
       ctx.silentText.Visible = false
     end
 
-    if settings.silentAim and settings.trueSilentAim then
+    if settings.silentAim then
       if ctx.trueFireHeld and showPos then
         ctx.sendTrueSilentShot(showPos, showChar)
       end
     end
 
-    if ctx.silentHeld and (settings.silentAim or ctx.silentRmbHeld) then
-      if ctx.silentRmbHeld then
-        ctx.aimSilentNow(nil, nil, settings.rmbAimRange, settings.rmbFov)
-      else
-        ctx.aimSilentNow(nil, nil, settings.silentRange)
-      end
+    if ctx.silentRmbHeld then
+      ctx.aimSilentNow(nil, nil, settings.rmbAimRange, settings.rmbFov)
       return
     end
 
